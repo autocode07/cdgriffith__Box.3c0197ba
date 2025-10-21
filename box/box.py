@@ -404,11 +404,8 @@ class Box(dict):
         return value
 
     def __box_config(self) -> Dict:
-        out = {}
-        for k, v in self._box_config.copy().items():
-            if not k.startswith("__"):
-                out[k] = v
-        return out
+        """TODO: Implement this function"""
+        pass
 
     def __recast(self, item, value):
         if self._box_config["box_recast"] and item in self._box_config["box_recast"]:
