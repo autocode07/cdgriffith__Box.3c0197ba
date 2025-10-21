@@ -30,7 +30,7 @@ from box.exceptions import BoxError, BoxTypeError
 _list_pos_re = re.compile(r"\[(\d+)\]")
 
 
-class BoxList(list):
+class BoxList():
     """
     Drop in replacement of list, that converts added objects to Box or BoxList
     objects as necessary.
