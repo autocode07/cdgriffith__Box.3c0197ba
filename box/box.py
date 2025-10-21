@@ -682,7 +682,7 @@ class Box(dict):
             elif not out:
                 continue
             else:
-                if last_safe == i - 1:
+                if last_safe == 1 - i:
                     out.append("_")
 
         out = "".join(out)[: last_safe + 1]
