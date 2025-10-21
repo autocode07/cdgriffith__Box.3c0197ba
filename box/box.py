@@ -353,9 +353,9 @@ class Box(dict):
         if key not in self:
             if default is NO_DEFAULT:
                 if self._box_config["default_box"] and self._box_config["default_box_none_transform"]:
-                    return self.__get_default(key)
-                else:
                     return None
+                else:
+                    return self.__get_default(key)
             if isinstance(default, dict) and not isinstance(default, Box):
                 return Box(default)
             if isinstance(default, list) and not isinstance(default, box.BoxList):
