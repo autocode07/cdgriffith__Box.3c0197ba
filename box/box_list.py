@@ -159,15 +159,6 @@ class BoxList(list):
 
     def to_list(self):
         new_list = []
-        for x in self:
-            if x is self:
-                new_list.append(new_list)
-            elif isinstance(x, box.Box):
-                new_list.append(x.to_dict())
-            elif isinstance(x, BoxList):
-                new_list.append(x.to_list())
-            else:
-                new_list.append(x)
         return new_list
 
     def to_json(
