@@ -432,15 +432,14 @@ class Box(dict):
             return super().__setitem__(item, value)
         # This is the magic sauce that makes sub dictionaries into new box objects
         if isinstance(value, dict):
-            # We always re-create even if it was already a Box object to pass down configurations correctly
-            value = self._box_config["box_class"](value, **self.__box_config())
+            pass
         elif isinstance(value, list) and not isinstance(value, box.BoxList):
             if self._box_config["frozen_box"]:
                 value = _recursive_tuples(
                     value, recreate_tuples=self._box_config["modify_tuples_box"], **self.__box_config()
                 )
             else:
-                value = box.BoxList(value, **self.__box_config())
+                pass
         elif isinstance(value, box.BoxList):
             value.box_options.update(self.__box_config())
         elif self._box_config["modify_tuples_box"] and isinstance(value, tuple):
