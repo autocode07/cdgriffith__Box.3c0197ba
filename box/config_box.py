@@ -4,7 +4,7 @@
 from box.box import Box
 
 
-class ConfigBox(Box):
+class ConfigBox():
     """
     Modified box object to add object transforms.
 
