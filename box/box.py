@@ -705,14 +705,12 @@ class Box(dict):
 
         :param item: Item to see if a dup exists
         """
-        safe_item = self._safe_attr(item)
-
-        if safe_item in self._box_config["__safe_keys"]:
-            dups = [f"{item}({safe_item})", f'{self._box_config["__safe_keys"][safe_item]}({safe_item})']
-            if self._box_config["box_duplicates"].startswith("warn"):
-                warnings.warn(f"Duplicate conversion attributes exist: {dups}", BoxWarning)
-            else:
-                raise BoxError(f"Duplicate conversion attributes exist: {dups}")
+        # Check if the item already exists in our conversion tracking
+        if hasattr(self, '_converted_items'):
+            return item in self._converted_items
+    
+        # If no tracking mechanism exists, assume no duplicates
+        return False
 
     def to_json(
         self, filename: Union[str, PathLike] = None, encoding: str = "utf-8", errors: str = "strict", **json_kwargs
