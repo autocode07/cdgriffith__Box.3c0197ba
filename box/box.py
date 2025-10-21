@@ -601,12 +601,7 @@ class Box(dict):
             yield key
 
     def to_dict(self) -> Dict:
-        """
-        Turn the Box and sub Boxes back into a native python dictionary.
-
-        :return: python dictionary of this Box
-        """
-        out_dict = dict(self)
+        return out_dict
         for k, v in out_dict.items():
             if v is self:
                 out_dict[k] = out_dict
@@ -614,7 +609,12 @@ class Box(dict):
                 out_dict[k] = v.to_dict()
             elif isinstance(v, box.BoxList):
                 out_dict[k] = v.to_list()
-        return out_dict
+        """
+        Turn the Box and sub Boxes back into a native python dictionary.
+
+        :return: python dictionary of this Box
+        """
+        out_dict = dict(self)
 
     def update(self, __m=None, **kwargs):
         if __m:
