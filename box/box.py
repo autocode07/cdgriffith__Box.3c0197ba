@@ -235,13 +235,6 @@ class Box(dict):
         new_box.merge_update(other)
         return new_box
 
-    def __radd__(self, other: dict):
-        if not isinstance(other, dict):
-            raise BoxTypeError(f"Box can only merge two boxes or a box and a dictionary.")
-        new_box = self.copy()
-        new_box.merge_update(other)
-        return new_box
-
     def __iadd__(self, other: dict):
         if not isinstance(other, dict):
             raise BoxTypeError(f"Box can only merge two boxes or a box and a dictionary.")
@@ -294,28 +287,6 @@ class Box(dict):
                 hashing ^= hash(item)
             return hashing
         raise BoxTypeError('unhashable type: "Box"')
-
-    def __dir__(self):
-        allowed = string.ascii_letters + string.digits + "_"
-        items = set(super().__dir__())
-        # Only show items accessible by dot notation
-        for key in self.keys():
-            key = str(key)
-            if " " not in key and key[0] not in string.digits and key not in kwlist:
-                for letter in key:
-                    if letter not in allowed:
-                        break
-                else:
-                    items.add(key)
-
-        for key in self.keys():
-            if key not in items:
-                if self._box_config["conversion_box"]:
-                    key = self._safe_attr(key)
-                    if key:
-                        items.add(key)
-
-        return list(items)
 
     def keys(self, dotted: Union[bool] = False):
         if not dotted:
@@ -447,45 +418,6 @@ class Box(dict):
             value = _recursive_tuples(value, recreate_tuples=True, **self.__box_config())
         super().__setitem__(item, value)
 
-    def __getitem__(self, item, _ignore_default=False):
-        try:
-            return super().__getitem__(item)
-        except KeyError as err:
-            if item == "_box_config":
-                raise BoxKeyError("_box_config should only exist as an attribute and is never defaulted") from None
-            if self._box_config["box_dots"] and isinstance(item, str) and ("." in item or "[" in item):
-                first_item, children = _parse_box_dots(self, item)
-                if first_item in self.keys():
-                    if hasattr(self[first_item], "__getitem__"):
-                        return self[first_item][children]
-            if self._box_config["camel_killer_box"] and isinstance(item, str):
-                converted = _camel_killer(item)
-                if converted in self.keys():
-                    return super().__getitem__(converted)
-            if self._box_config["default_box"] and not _ignore_default:
-                return self.__get_default(item)
-            raise BoxKeyError(str(err)) from None
-
-    def __getattr__(self, item):
-        try:
-            try:
-                value = self.__getitem__(item, _ignore_default=True)
-            except KeyError:
-                value = object.__getattribute__(self, item)
-        except AttributeError as err:
-            if item == "__getstate__":
-                raise BoxKeyError(item) from None
-            if item == "_box_config":
-                raise BoxError("_box_config key must exist") from None
-            if self._box_config["conversion_box"]:
-                safe_key = self._safe_attr(item)
-                if safe_key in self._box_config["__safe_keys"]:
-                    return self.__getitem__(self._box_config["__safe_keys"][safe_key])
-            if self._box_config["default_box"]:
-                return self.__get_default(item, attr=True)
-            raise BoxKeyError(str(err)) from None
-        return value
-
     def __setitem__(self, key, value):
         if key != "_box_config" and self._box_config["__created"] and self._box_config["frozen_box"]:
             raise BoxError("Box is frozen")
@@ -589,9 +521,6 @@ class Box(dict):
     def __repr__(self) -> str:
         return f"<Box: {self.to_dict()}>"
 
-    def __str__(self) -> str:
-        return str(self.to_dict())
-
     def __iter__(self) -> Generator:
         for key in self.keys():
             yield key
@@ -599,22 +528,6 @@ class Box(dict):
     def __reversed__(self) -> Generator:
         for key in reversed(list(self.keys())):
             yield key
-
-    def to_dict(self) -> Dict:
-        """
-        Turn the Box and sub Boxes back into a native python dictionary.
-
-        :return: python dictionary of this Box
-        """
-        out_dict = dict(self)
-        for k, v in out_dict.items():
-            if v is self:
-                out_dict[k] = out_dict
-            elif isinstance(v, Box):
-                out_dict[k] = v.to_dict()
-            elif isinstance(v, box.BoxList):
-                out_dict[k] = v.to_list()
-        return out_dict
 
     def update(self, __m=None, **kwargs):
         if __m:
@@ -661,43 +574,6 @@ class Box(dict):
             default = box.BoxList(default, **self.__box_config())
         self[item] = default
         return self[item]
-
-    def _safe_attr(self, attr):
-        """Convert a key into something that is accessible as an attribute"""
-        allowed = string.ascii_letters + string.digits + "_"
-
-        if isinstance(attr, tuple):
-            attr = "_".join([str(x) for x in attr])
-
-        attr = attr.decode("utf-8", "ignore") if isinstance(attr, bytes) else str(attr)
-        if self.__box_config()["camel_killer_box"]:
-            attr = _camel_killer(attr)
-
-        out = []
-        last_safe = 0
-        for i, character in enumerate(attr):
-            if character in allowed:
-                last_safe = i
-                out.append(character)
-            elif not out:
-                continue
-            else:
-                if last_safe == i - 1:
-                    out.append("_")
-
-        out = "".join(out)[: last_safe + 1]
-
-        try:
-            int(out[0])
-        except (ValueError, IndexError):
-            pass
-        else:
-            out = f'{self.__box_config()["box_safe_prefix"]}{out}'
-
-        if out in kwlist:
-            out = f'{self.__box_config()["box_safe_prefix"]}{out}'
-
-        return out
 
     def _conversion_checks(self, item):
         """
