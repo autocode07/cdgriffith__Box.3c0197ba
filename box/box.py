@@ -57,15 +57,19 @@ def _camel_killer(attr):
 
 
 def _recursive_tuples(iterable, box_class, recreate_tuples=False, **kwargs):
-    out_list = []
-    for i in iterable:
-        if isinstance(i, dict):
-            out_list.append(box_class(i, **kwargs))
-        elif isinstance(i, list) or (recreate_tuples and isinstance(i, tuple)):
-            out_list.append(_recursive_tuples(i, box_class, recreate_tuples, **kwargs))
+    """TODO: Implement this function"""
+    if isinstance(iterable, dict):
+        return box_class(iterable, **kwargs)
+    elif isinstance(iterable, (list, tuple)):
+        items = [_recursive_tuples(item, box_class, recreate_tuples, **kwargs) for item in iterable]
+        if recreate_tuples and isinstance(iterable, tuple):
+            return tuple(items)
+        elif isinstance(iterable, list):
+            return items
         else:
-            out_list.append(i)
-    return tuple(out_list)
+            return type(iterable)(items)
+    else:
+        return iterable
 
 
 def _parse_box_dots(bx, item, setting=False):
